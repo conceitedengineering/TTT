@@ -12,6 +12,15 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css">
     <link rel="manifest" href="PWAscripts/manifest.json">
     <style>
+        :root {
+            --content-width: min(94vw, 860px);
+            --stack-gap: 1rem;
+            --sfmta-gold: #E99C34;
+            --heritage-fog-blue: #FFFFFF;
+            --heritage-navy: #005B95;
+            --sfmta-white: #FFFFFF;
+        }
+
         @font-face {
             font-family: 'DotMatrix';
             src: url('https://cdn.jsdelivr.net/gh/conceitedengineering/MUNI@master/DOTMATRIX.woff2') format('woff2');
@@ -34,24 +43,29 @@
             align-items: center;
             font-family: 'DotMatrix', sans-serif;
             overflow: auto;
+            background-color: var(--heritage-navy);
+            color: var(--heritage-fog-blue);
         }
 
         .container {
             text-align: center;
-            max-width: 100vw;
-            padding: 1rem;
+            width: var(--content-width);
+            max-width: var(--content-width);
+            padding: 0.75rem;
         }
 
         .bus-time-entry {
-            background-color: #000;
-            border: 1px solid #0F0;
-            color: #0F0;
+            background-color: var(--heritage-navy);
+            border: 1px solid var(--heritage-fog-blue);
+            color: var(--heritage-fog-blue);
             border-radius: 1rem;
-            margin-bottom: 1rem;
+            margin-bottom: 0;
             padding: 2rem;
             display: flex;
             flex-direction: column;
             align-items: center;
+            width: 100%;
+            box-sizing: border-box;
         }
 
         .bus-time-entry.wide-short {
@@ -79,6 +93,40 @@
             line-height: 1.1;
         }
 
+        .top-strip {
+            padding: 0.75rem 1rem;
+        }
+
+        .top-strip-grid {
+            width: 100%;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .top-strip-item {
+            display: flex;
+            align-items: baseline;
+            justify-content: center;
+            gap: 0.65rem;
+            min-width: 0;
+        }
+
+        .top-strip-line {
+            color: var(--heritage-fog-blue);
+            font-size: clamp(2.3rem, 5.2vw, 3rem);
+            font-weight: bold;
+            line-height: 1;
+        }
+
+        .top-strip-time {
+            color: var(--sfmta-gold);
+            font-size: clamp(1.9rem, 4vw, 2.5rem);
+            font-weight: bold;
+            line-height: 1;
+        }
+
         .line, .details, .time-from-now {
             margin-bottom: 0.2rem; /* Ample padding */
             margin-top: 0.2rem; /* Ample padding */
@@ -88,70 +136,65 @@
 
         @media (min-width: 640px) {
             .bus-time-entry {
-                width: min(90vw, 720px);
-                max-width: 90vw;
                 flex-direction: row;
                 justify-content: center;
-                padding: 3rem;
+                padding: 2.3rem 2rem;
             }
         }
 
         .destination, .time-from-now {
-            color: #FFA500;
+            color: var(--sfmta-gold);
         }
 
         .button {
-            border: 1px solid #0F0;
+            border: 1px solid var(--heritage-fog-blue);
             border-radius: 0.5rem;
-            padding: 0.5rem 1rem;
-            color: #0F0;
+            padding: 0.5rem 0.75rem;
+            color: var(--heritage-fog-blue);
             background-color: transparent;
-            font-size: 1.25rem;
-            min-width: 100px;
-            margin: 0 0.5rem;
+            margin: 0;
             transition: background-color 0.3s, color 0.3s;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            line-height: 1;
+            flex: 1;
+            width: 100%;
         }
 
         .button.selected {
-            background-color: #0F0;
-            color: #000;
-            border-color: #0F0;
+            background-color: var(--heritage-fog-blue);
+            color: var(--heritage-navy);
+            border-color: var(--heritage-fog-blue);
         }
 
-        @media (max-width: 640px) {
-            .button {
-                font-size: 2rem;
-            }
-            .destination {
-                font-size: 3rem; /* Significantly larger font size for destination on mobile */
-            }
-            .details {
-                flex-direction: column; /* Stack details vertically on mobile */
-            }
+        .button-route {
+            font-size: clamp(2.5rem, 6vw, 3.2rem);
+            font-weight: bold;
+            line-height: 0.9;
         }
 
-        @media (min-width: 640px) {
-            .button {
-                font-size: 2rem;
-            }
-            .destination {
-                font-size: 3rem; /* Significantly larger font size for destination on mobile */
-            }
-            .details {
-                flex-direction: column; /* Stack details vertically on mobile */
-            }
+        .button-direction {
+            font-size: clamp(1rem, 2.3vw, 1.3rem);
+            margin-top: 0.2rem;
         }
 
         .button-container {
             display: flex;
             justify-content: center;
-            gap: 0.75rem;
+            align-items: stretch;
+            gap: 0.7rem;
+            width: 100%;
+            margin-left: auto;
+            margin-right: auto;
+            margin-bottom: var(--stack-gap);
         }
 
-        .button {
-            font-size: 1.25rem;
-            padding: 0.75rem;
-            min-width: 70px;
+        #busTimes {
+            display: flex;
+            flex-direction: column;
+            gap: var(--stack-gap);
         }
 
         @media (max-width: 640px) {
@@ -160,9 +203,7 @@
             }
 
             .button {
-                font-size: 1rem;
-                padding: 0.5rem;
-                min-width: 60px;
+                padding: 0.55rem 0.6rem;
             }
 
             .bus-time-entry.wide-short {
@@ -170,27 +211,49 @@
                 gap: 0.75rem;
                 padding: 1.5rem;
             }
+
+            .top-strip {
+                padding: 0.65rem 0.75rem;
+            }
+
+            .top-strip-grid {
+                gap: 0.6rem;
+            }
+
+            .top-strip-item {
+                gap: 0.45rem;
+            }
+
+            .destination {
+                font-size: 3rem;
+            }
+
+            .details {
+                flex-direction: column;
+            }
+        }
+
+        @media (min-width: 640px) {
+            .destination {
+                font-size: 3rem;
+            }
+
+            .details {
+                flex-direction: column;
+            }
         }
     </style>
 </head>
-<body class="bg-black text-green-500">
+<body>
     <div class="container">
         <div class="button-container mb-4">
-            <button id="bus19-outbound" class="button" data-stop-id="14128">
-                19
-                <span class="text-xs block">Outbound</span>
+            <button id="t-outbound" class="button" data-stop-id="17355">
+                <span class="button-route">T</span>
+                <span class="button-direction">Outbound</span>
             </button>
-            <button id="bus48-outbound" class="button" data-stop-id="13507">
-                48
-                <span class="text-xs block">Outbound</span>
-            </button>
-            <button id="bus19-inbound" class="button" data-stop-id="14437">
-                19
-                <span class="text-xs block">Inbound</span>
-            </button>
-            <button id="bus48-inbound" class="button" data-stop-id="13477">
-                48
-                <span class="text-xs block">Inbound</span>
+            <button id="t-inbound" class="button" data-stop-id="17873">
+                <span class="button-route">T</span>
+                <span class="button-direction">Inbound</span>
             </button>
         </div>
         <div id="busTimes" class="w-full mx-auto">

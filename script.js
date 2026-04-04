@@ -1,37 +1,45 @@
 let busData = {};
+const STRIP_STOP_BY_BUTTON = {
+    't-outbound': '17526',
+    't-inbound': '13435'
+};
 
 document.addEventListener('DOMContentLoaded', () => {
     const buttons = document.querySelectorAll('.button');
     const busTimesDiv = document.getElementById('busTimes');
 
+    async function loadForButton(button) {
+        buttons.forEach(btn => btn.classList.remove('selected'));
+        button.classList.add('selected');
+
+        busTimesDiv.innerHTML = '<p>Loading...</p>';
+
+        const stopId = button.getAttribute('data-stop-id');
+        const busId = button.id;
+
+        try {
+            const stripStopId = STRIP_STOP_BY_BUTTON[busId];
+            const [_, stripStopVisits] = await Promise.all([
+                fetchBusTimes(stopId, busId),
+                fetchStopVisits(stripStopId)
+            ]);
+            displayBusTimes(busData[busId], stripStopVisits);
+        } catch (error) {
+            console.error('Error fetching bus info:', error);
+            busTimesDiv.innerHTML = '<p>Error loading bus times. Please try again.</p>';
+        }
+    }
+
     buttons.forEach(button => {
-        button.addEventListener('click', async () => {
-            buttons.forEach(btn => btn.classList.remove('selected'));
-            button.classList.add('selected');
-            
-            busTimesDiv.innerHTML = '<p>Loading...</p>';
-            
-            const stopId = button.getAttribute('data-stop-id');
-            const busId = button.id;
-            
-            try {
-                let extraStops = null;
-                if (busId === 'bus48-inbound') {
-                    const [, specialStops] = await Promise.all([
-                        fetchBusTimes(stopId, busId),
-                        fetchStopVisits('15554')
-                    ]);
-                    extraStops = specialStops;
-                } else {
-                    await fetchBusTimes(stopId, busId);
-                }
-                displayBusTimes(busData[busId], busId, extraStops);
-            } catch (error) {
-                console.error('Error fetching bus info:', error);
-                busTimesDiv.innerHTML = '<p>Error loading bus times. Please try again.</p>';
-            }
-        });
+        button.addEventListener('click', () => loadForButton(button));
     });
+
+    const currentHour = new Date().getHours();
+    const defaultButtonId = currentHour >= 13 ? 't-inbound' : 't-outbound';
+    const defaultButton = document.getElementById(defaultButtonId) || document.getElementById('t-outbound');
+    if (defaultButton) {
+        loadForButton(defaultButton);
+    }
 });
 
 async function fetchBusTimes(stopId, busId) {
@@ -52,6 +60,10 @@ async function fetchBusTimes(stopId, busId) {
 }
 
 async function fetchStopVisits(stopId) {
+    if (!stopId) {
+        return [];
+    }
+
     const API_ENDPOINT = `https://api.511.org/transit/StopMonitoring?api_key=8ed0464e-6f76-440e-8038-6f300c697f7c&agency=SF&stopCode=${stopId}`;
 
     try {
@@ -62,61 +74,69 @@ async function fetchStopVisits(stopId) {
         const data = await response.json();
         return data.ServiceDelivery.StopMonitoringDelivery.MonitoredStopVisit;
     } catch (error) {
-        console.error('Error fetching bus times:', error);
-        throw error;
+        console.error('Error fetching stop strip times:', error);
+        return [];
     }
 }
 
-function getNextTimesForLine(monitoredStopVisits, lineRef, limit = 2) {
+function getNextArrivals(monitoredStopVisits, limit = 2) {
     if (!Array.isArray(monitoredStopVisits)) {
         return [];
     }
 
-    const now = new Date();
-    const times = monitoredStopVisits
-        .filter(visit => visit.MonitoredVehicleJourney.LineRef === lineRef)
-        .map(visit => {
-            const expectedArrival = visit.MonitoredVehicleJourney.MonitoredCall.ExpectedArrivalTime;
-            const arrivalTimeDate = new Date(expectedArrival);
-            return Math.round((arrivalTimeDate - now) / 60000);
+    const now = Date.now();
+    const arrivals = monitoredStopVisits
+        .map((visit) => {
+            const journey = visit.MonitoredVehicleJourney;
+            const expectedArrival = journey?.MonitoredCall?.ExpectedArrivalTime;
+            if (!expectedArrival) {
+                return null;
+            }
+
+            const arrivalMs = new Date(expectedArrival).getTime();
+            const minutes = Math.round((arrivalMs - now) / 60000);
+            if (!Number.isFinite(minutes) || minutes < 0) {
+                return null;
+            }
+
+            return {
+                lineRef: journey?.LineRef || '?',
+                minutes
+            };
         })
-        .filter(minutes => minutes >= 0)
-        .sort((a, b) => a - b);
+        .filter(Boolean)
+        .sort((a, b) => a.minutes - b.minutes);
 
-    return times.slice(0, limit);
+    return arrivals.slice(0, limit);
 }
 
-function createWideShortCard(monitoredStopVisits) {
-    const line14Times = getNextTimesForLine(monitoredStopVisits, '14');
-    const line49Times = getNextTimesForLine(monitoredStopVisits, '49');
+function createSimpleTopStrip(monitoredStopVisits) {
+    const nextArrivals = getNextArrivals(monitoredStopVisits, 2);
+    if (nextArrivals.length === 0) {
+        return null;
+    }
 
-    const line14Text = line14Times.length > 0 ? line14Times.map(time => `<div>${time}</div>`).join('') : '';
-    const line49Text = line49Times.length > 0 ? line49Times.map(time => `<div>${time}</div>`).join('') : '';
+    const stripElement = document.createElement('div');
+    stripElement.classList.add('bus-time-entry', 'top-strip');
 
-    const timeElement = document.createElement('div');
-    timeElement.classList.add('bus-time-entry', 'wide-short', 'w-full', 'mb-6');
-
-    timeElement.innerHTML = `
-        <div class="special-side">
-            <span class="line text-6xl font-bold">14</span>
-            <div class="time-from-now text-4xl stacked-times">${line14Text}</div>
+    const stripItems = nextArrivals.map(({ lineRef, minutes }) => `
+        <div class="top-strip-item">
+            <span class="top-strip-line">${lineRef}</span>
+            <span class="top-strip-time">${minutes} min</span>
         </div>
-        <div class="special-side">
-            <span class="line text-6xl font-bold">49</span>
-            <div class="time-from-now text-4xl stacked-times">${line49Text}</div>
-        </div>
-    `;
+    `).join('');
 
-    return timeElement;
+    stripElement.innerHTML = `<div class="top-strip-grid">${stripItems}</div>`;
+    return stripElement;
 }
 
-function displayBusTimes(monitoredStopVisits, selectedBusId, extraStops) {
+function displayBusTimes(monitoredStopVisits, stripStopVisits) {
     const busTimesElement = document.getElementById('busTimes');
     busTimesElement.innerHTML = '';
 
-    if (selectedBusId === 'bus48-inbound' && Array.isArray(extraStops)) {
-        const wideShortCard = createWideShortCard(extraStops);
-        busTimesElement.appendChild(wideShortCard);
+    const stripElement = createSimpleTopStrip(stripStopVisits);
+    if (stripElement) {
+        busTimesElement.appendChild(stripElement);
     }
 
     if (!Array.isArray(monitoredStopVisits) || monitoredStopVisits.length === 0) {
@@ -158,11 +178,4 @@ function displayBusTimes(monitoredStopVisits, selectedBusId, extraStops) {
         `;
         busTimesElement.appendChild(timeElement);
     });
-}
-
-function toggleButtonState(selectedButtonId) {
-    document.querySelectorAll('.button').forEach(button => {
-        button.classList.remove('selected');
-    });
-    document.getElementById(selectedButtonId).classList.add('selected');
 }
