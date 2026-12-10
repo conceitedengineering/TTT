@@ -1,3 +1,8 @@
+// Arrival times come from the Cloudflare Worker in the MUNI repo's proxy/ folder,
+// which holds the 511.org API key as a secret. No key belongs in this file.
+// TODO(deploy): confirm this is the URL "wrangler deploy" prints before merging.
+const PROXY_BASE_URL = 'https://muni-511-proxy.sup-negash.workers.dev';
+
 let busData = {};
 const STRIP_STOP_BY_BUTTON = {
     't-outbound': '17526',
@@ -43,7 +48,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 async function fetchBusTimes(stopId, busId) {
-    const API_ENDPOINT = `https://api.511.org/transit/StopMonitoring?api_key=8ed0464e-6f76-440e-8038-6f300c697f7c&agency=SF&stopCode=${stopId}`;
+    const API_ENDPOINT = `${PROXY_BASE_URL}/StopMonitoring?agency=SF&stopCode=${stopId}`;
     
     try {
         const response = await fetch(API_ENDPOINT);
@@ -64,7 +69,7 @@ async function fetchStopVisits(stopId) {
         return [];
     }
 
-    const API_ENDPOINT = `https://api.511.org/transit/StopMonitoring?api_key=8ed0464e-6f76-440e-8038-6f300c697f7c&agency=SF&stopCode=${stopId}`;
+    const API_ENDPOINT = `${PROXY_BASE_URL}/StopMonitoring?agency=SF&stopCode=${stopId}`;
 
     try {
         const response = await fetch(API_ENDPOINT);

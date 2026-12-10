@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bus-times-cache-v1';
+const CACHE_NAME = 'bus-times-cache-v2';
 const urlsToCache = [
   '/',
   '/index.html',
@@ -17,6 +17,15 @@ self.addEventListener('install', event => {
         console.log('Opened cache');
         return cache.addAll(urlsToCache);
       })
+  );
+});
+
+self.addEventListener('activate', event => {
+  // Drop caches from earlier versions so an old script.js is never served.
+  event.waitUntil(
+    caches.keys().then(names => Promise.all(
+      names.filter(name => name !== CACHE_NAME).map(name => caches.delete(name))
+    ))
   );
 });
 
