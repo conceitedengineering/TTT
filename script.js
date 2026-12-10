@@ -1,6 +1,4 @@
-// Arrival times come from the Cloudflare Worker in the MUNI repo's proxy/ folder,
-// which holds the 511.org API key as a secret. No key belongs in this file.
-// TODO(deploy): confirm this is the URL "wrangler deploy" prints before merging.
+// Arrival data is served by the Worker in the MUNI repo's proxy/ folder.
 const PROXY_BASE_URL = 'https://muni-511-proxy.sup-negash.workers.dev';
 
 let busData = {};
